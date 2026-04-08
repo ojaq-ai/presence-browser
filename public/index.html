@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gemini Live - Milestone 0</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <main class="panel panel-main">
+        <h1>Gemini Live Milestone 0</h1>
+        <p>Local browser audio loop: mic → Gemini Live → speaker</p>
+
+        <label for="apiKey">Gemini API key (local only)</label>
+        <input id="apiKey" type="password" placeholder="AIza..." />
+
+        <label for="model">Model</label>
+        <input id="model" type="text" value="models/gemini-3.1-flash-live-preview" />
+
+        <div class="buttons">
+          <button id="connectBtn">Connect</button>
+          <button id="textPingBtn" disabled>Text Ping</button>
+          <button id="toggleSilentBtn" disabled>Silent Mode: OFF</button>
+          <button id="dumpPresenceBtn" disabled>Dump Presence Metrics</button>
+          <button id="startMicBtn" disabled>Start Mic</button>
+          <button id="stopMicBtn" disabled>Stop Mic</button>
+          <button id="disconnectBtn" disabled>Disconnect</button>
+        </div>
+
+        <div id="status">Idle</div>
+        <h2 class="section-title">Session log</h2>
+        <pre id="log"></pre>
+      </main>
+
+      <aside class="panel panel-presence" aria-label="Presence intelligence">
+        <div class="presence-toolbar">
+          <h2 class="presence-title">Presence intelligence</h2>
+          <button type="button" id="clearPresenceChatBtn" class="btn-secondary" title="Clear this panel only">
+            Clear
+          </button>
+        </div>
+        <p class="presence-hint">
+          Live shadow classifier + decision policy, in parallel with the session log. While connected, an optional
+          <strong>session review</strong> (LLM) runs on a timer and may nudge thresholds from recent behavior (this tab only;
+          cross-session persistence comes later).
+        </p>
+        <p id="presenceFileWarning" class="presence-file-warn" hidden></p>
+
+        <div class="presence-api-base" id="presenceApiBaseWrap">
+          <label class="presence-api-base-label" for="presenceApiBaseInput">Presence API origin</label>
+          <div class="presence-api-base-row">
+            <input
+              type="url"
+              id="presenceApiBaseInput"
+              placeholder="Exact origin from terminal, e.g. http://localhost:3004 — not 3000/3001 if those are other apps"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="presenceApiBaseSaveBtn" class="btn-secondary">Apply</button>
+          </div>
+          <p class="presence-hint presence-hint--tight">
+            If health/tuning return <strong>404</strong>, this tab’s port is a different app (3000, 3001, … can all be
+            taken). In the terminal running <code>node server.js</code>, copy the line
+            <code>&gt;&gt;&gt; Open THIS app … http://localhost:…</code> — paste that origin here (no path) and click Apply.
+            Or set <code>PORT=3040</code> in <code>.env</code> and restart to pick a free port.
+          </p>
+        </div>
+
+        <div class="presence-tuning" aria-label="Gemini presence tuning">
+          <h3 class="presence-subtitle">Live tuning (Gemini)</h3>
+          <p class="presence-hint presence-hint--tight">
+            Describe how presence should behave; thresholds update immediately for the running session. Uses the same server
+            API key as <code>/api/presence/classify</code> (run <code>node server.js</code>; the server picks the next free port if 3000, 3001, … are busy — use that URL or set <code>PORT</code> in <code>.env</code>).
+          </p>
+          <div id="presenceTuningChat" class="presence-tuning-messages"></div>
+          <div class="presence-tuning-input-row">
+            <textarea
+              id="presenceTuningInput"
+              rows="2"
+              placeholder="e.g. Make it easier to mute during side conversations — lower the mute threshold slightly."
+              autocomplete="off"
+            ></textarea>
+            <button type="button" id="presenceTuningSendBtn" class="btn-tuning-send">Send</button>
+          </div>
+          <p class="presence-tuning-kicker">Ctrl+Enter to send</p>
+        </div>
+
+        <div class="presence-inject" aria-label="Forward text to Live model">
+          <h3 class="presence-subtitle">Live coach (text → model)</h3>
+          <p class="presence-hint presence-hint--tight">
+            Injects operator guidance into the Live WebSocket as text (same channel as silent-mode system hints). Use after
+            Connect + Setup complete. Does not call the REST Gemini chat — it forwards into the active Live session.
+          </p>
+          <div id="presenceInjectLog" class="presence-tuning-messages presence-inject-log"></div>
+          <div class="presence-tuning-input-row">
+            <textarea
+              id="presenceInjectInput"
+              rows="2"
+              placeholder="e.g. When two humans are debating, stay silent unless someone says your name."
+              autocomplete="off"
+            ></textarea>
+            <button type="button" id="presenceInjectSendBtn" class="btn-tuning-send">Send to Live</button>
+          </div>
+          <p class="presence-tuning-kicker">Ctrl+Enter to send · clears on reconnect</p>
+        </div>
+
+        <h3 class="presence-subtitle">Classifier feed</h3>
+        <div id="presenceChat" class="presence-chat" role="log" aria-live="polite" aria-relevant="additions"></div>
+      </aside>
+    </div>
+    <script src="./app.js"></script>
+  </body>
+</html>

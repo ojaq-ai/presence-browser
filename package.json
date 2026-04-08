@@ -1,0 +1,13 @@
+{
+  "name": "gemini-liveapi-local-audio-loop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Milestone 0 local browser audio loop for Gemini Live API.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
