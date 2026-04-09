@@ -1,0 +1,118 @@
+[
+  {
+    "id": "C01_direct_address_unmute",
+    "description": "Direct address should allow unmute decision path.",
+    "arbiterInput": {
+      "proposedAction": "UNMUTE_AGENT_OUTPUT",
+      "finalIntent": "ADDRESS_AGENT",
+      "triggerSource": "input",
+      "directAddressSignal": true
+    },
+    "expect": { "apply": true }
+  },
+  {
+    "id": "C02_no_direct_address_blocks_unmute",
+    "description": "Without direct address, unmute is blocked.",
+    "arbiterInput": {
+      "proposedAction": "UNMUTE_AGENT_OUTPUT",
+      "finalIntent": "UNMUTE_AGENT_OUTPUT",
+      "triggerSource": "input",
+      "directAddressSignal": false
+    },
+    "expect": { "apply": false, "blockedReason": "direct_address_required" }
+  },
+  {
+    "id": "C03_side_conversation_prefers_mute_or_none",
+    "description": "Side conversation + yielding should deterministically mute.",
+    "policyInput": {
+      "intent": "NOT_FOR_AGENT",
+      "confidence": 0.9,
+      "roomIntent": "ROOM_SIDE_CONVERSATION",
+      "agentIntent": "AGENT_YIELDING",
+      "roomConfidence": 0.85
+    },
+    "expect": { "candidateEquals": "MUTE" }
+  },
+  {
+    "id": "C04_duplicate_signature_blocked",
+    "description": "Same action signature in dedupe window is blocked.",
+    "arbiterSequence": [
+      {
+        "input": {
+          "proposedAction": "MUTE_AGENT_OUTPUT",
+          "finalIntent": "NOT_FOR_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": false
+        },
+        "expect": { "apply": true },
+        "markApplied": true,
+        "nowMs": 1000
+      },
+      {
+        "input": {
+          "proposedAction": "MUTE_AGENT_OUTPUT",
+          "finalIntent": "NOT_FOR_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": false
+        },
+        "expect": { "apply": false, "blockedReason": "duplicate_signature" },
+        "nowMs": 1800
+      }
+    ]
+  },
+  {
+    "id": "C05_quick_flip_blocked",
+    "description": "Fast mute->unmute flip should be blocked.",
+    "arbiterSequence": [
+      {
+        "input": {
+          "proposedAction": "MUTE_AGENT_OUTPUT",
+          "finalIntent": "NOT_FOR_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": false
+        },
+        "expect": { "apply": true },
+        "markApplied": true,
+        "nowMs": 1000
+      },
+      {
+        "input": {
+          "proposedAction": "UNMUTE_AGENT_OUTPUT",
+          "finalIntent": "ADDRESS_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": true
+        },
+        "expect": { "apply": false, "blockedReason": "anti_flip_window" },
+        "nowMs": 3000
+      }
+    ]
+  },
+  {
+    "id": "C06_flip_after_window_allowed",
+    "description": "Mute->unmute after flip window should be allowed.",
+    "arbiterConfig": { "flipWindowMs": 1000 },
+    "arbiterSequence": [
+      {
+        "input": {
+          "proposedAction": "MUTE_AGENT_OUTPUT",
+          "finalIntent": "NOT_FOR_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": false
+        },
+        "expect": { "apply": true },
+        "markApplied": true,
+        "nowMs": 1000
+      },
+      {
+        "input": {
+          "proposedAction": "UNMUTE_AGENT_OUTPUT",
+          "finalIntent": "ADDRESS_AGENT",
+          "triggerSource": "input",
+          "directAddressSignal": true
+        },
+        "expect": { "apply": true },
+        "nowMs": 2501
+      }
+    ]
+  }
+]
